@@ -1,0 +1,78 @@
+<!-- Provider status details component -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    {% for provider in providers %}
+    <div class="border rounded-lg p-6 hover:shadow-md transition-shadow">
+        <!-- Provider header -->
+        <div class="mb-4">
+            <h4 class="text-lg font-semibold text-gray-900">{{ provider.display_name }}</h4>
+        </div>
+
+        <!-- Token statistics -->
+        <div class="space-y-3 mb-4">
+            <div class="bg-gray-50 rounded-md p-3">
+                <h5 class="text-xs font-medium text-gray-500 mb-2">Token Statistics</h5>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Total:</span>
+                        <span class="font-medium text-gray-900">{{ provider.total_tokens }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Enabled:</span>
+                        <span class="font-medium text-green-600">{{ provider.enabled_tokens }}</span>
+                    </div>
+                    <div class="flex justify-between text-xs text-gray-500">
+                        <span>Authenticated:</span>
+                        <span>{{ provider.user_tokens }}</span>
+                    </div>
+                    <div class="flex justify-between text-xs text-gray-500">
+                        <span>Anonymous:</span>
+                        <span>{{ provider.guest_tokens }}</span>
+                    </div>
+                    <div class="flex justify-between text-xs text-gray-500">
+                        <span>Unknown:</span>
+                        <span>{{ provider.unknown_tokens }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Request statistics -->
+            <div class="bg-gray-50 rounded-md p-3">
+                <h5 class="text-xs font-medium text-gray-500 mb-2">Request Statistics</h5>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Total Requests:</span>
+                        <span class="font-medium text-gray-900">{{ provider.total_requests }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Success:</span>
+                        <span class="font-medium text-green-600">{{ provider.successful_requests }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Failed:</span>
+                        <span class="font-medium text-red-600">{{ provider.failed_requests }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Success Rate:</span>
+                        <span class="font-medium text-indigo-600">{{ provider.success_rate }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick actions -->
+        <div class="pt-3 border-t border-gray-200">
+            <a href="/admin/tokens?provider={{ provider.name }}"
+               class="text-sm text-indigo-600 hover:text-indigo-800 font-medium transition-colors">
+                Manage Tokens →
+            </a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- No provider status -->
+{% if not providers %}
+<div class="text-center py-8 text-gray-500">
+    <p>No provider status information available</p>
+</div>
+{% endif %}

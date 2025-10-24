@@ -1,0 +1,42 @@
+<!-- Token pool status cards -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    {% for token in tokens %}
+    <div class="border rounded-lg p-4 hover:shadow-lg transition-shadow">
+        <div class="flex items-center justify-between mb-2">
+            <span class="text-sm font-medium text-gray-700">Token #{{ token.index }}</span>
+            <span class="px-2 py-1 text-xs font-semibold rounded-full {{ token.status_color }}">
+                {{ token.status }}
+            </span>
+        </div>
+        <div class="space-y-1 text-sm text-gray-600">
+            <div class="truncate">
+                <span class="font-mono text-xs bg-gray-100 px-2 py-1 rounded">{{ token.key }}</span>
+            </div>
+            <div>Type:
+                {% if token.token_type == 'user' %}
+                <span class="text-green-600 font-semibold">Authenticated</span>
+                {% elif token.token_type == 'guest' %}
+                <span class="text-yellow-600 font-semibold">Anonymous</span>
+                {% else %}
+                <span class="text-gray-600">Unknown</span>
+                {% endif %}
+            </div>
+            <div>Success Rate: <span class="font-medium {{ 'text-green-600' if token.success_rate != '0%' else 'text-gray-500' }}">{{ token.success_rate }}</span></div>
+            <div>Requests: <span class="font-medium text-blue-600">{{ token.total_requests }}</span> 
+                <span class="text-xs text-gray-500">({{ token.success_count }} success, {{ token.failure_count }} failed)</span>
+            </div>
+            <div class="text-xs text-gray-500">Last Used: {{ token.last_used }}</div>
+        </div>
+    </div>
+    {% endfor %}
+
+    {% if not tokens %}
+    <div class="col-span-full text-center py-8 text-gray-500">
+        <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+        </svg>
+        <p class="mt-2">No Token Configuration</p>
+        <p class="mt-1 text-sm">Please add tokens in the configuration management page</p>
+    </div>
+    {% endif %}
+</div>

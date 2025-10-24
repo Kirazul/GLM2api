@@ -1,0 +1,391 @@
+{% extends "base.html" %}
+
+{% block title %}Token Management{% endblock %}
+
+{% block content %}
+<div class="space-y-6" x-data="{
+    provider: 'zai',
+    showAddModal: false,
+    showValidateModal: false,
+    newToken: '',
+    bulkTokens: '',
+    isValidating: false,
+    init() {
+        // Read provider from URL parameters
+        const urlParams = new URLSearchParams(window.location.search);
+        const providerParam = urlParams.get('provider');
+        if (providerParam && ['zai', 'k2think', 'longcat'].includes(providerParam.toLowerCase())) {
+            this.provider = providerParam.toLowerCase();
+        }
+
+        // Listen for provider changes and trigger refresh
+        this.$watch('provider', (newValue, oldValue) => {
+            if (newValue !== oldValue) {
+                console.log('Provider changed to:', newValue);
+                htmx.trigger('#token-list', 'providerChange');
+                htmx.trigger('#token-stats', 'providerChange');
+            }
+        });
+    }
+}">
+    <!-- Page title -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h2 class="text-3xl font-bold text-gray-900">Token Management</h2>
+            <p class="mt-1 text-sm text-gray-600">Manage and monitor AI provider tokens</p>
+        </div>
+        <div class="flex space-x-3">
+            <button @click="showValidateModal = true"
+                    class="px-4 py-2 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 flex items-center">
+                <svg class="h-5 w-5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Batch Validate
+            </button>
+            <button @click="showAddModal = true"
+                    class="px-4 py-2 bg-indigo-600 text-white rounded-md text-sm font-medium hover:bg-indigo-700 flex items-center">
+                <svg class="h-5 w-5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                Add Token
+            </button>
+        </div>
+    </div>
+
+    <!-- Statistics Panel -->
+    <div id="token-stats"
+         hx-get="/admin/api/tokens/stats"
+         :hx-vals="JSON.stringify({provider: provider})"
+         hx-trigger="load, providerChange from:body, statsRefresh from:body"
+         hx-swap="innerHTML">
+        <!-- Loading -->
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="bg-white overflow-hidden shadow rounded-lg animate-pulse">
+                <div class="p-5">
+                    <div class="h-4 bg-gray-200 rounded w-1/2 mb-2"></div>
+                    <div class="h-8 bg-gray-200 rounded w-1/3"></div>
+                </div>
+            </div>
+            <div class="bg-white overflow-hidden shadow rounded-lg animate-pulse">
+                <div class="p-5">
+                    <div class="h-4 bg-gray-200 rounded w-1/2 mb-2"></div>
+                    <div class="h-8 bg-gray-200 rounded w-1/3"></div>
+                </div>
+            </div>
+            <div class="bg-white overflow-hidden shadow rounded-lg animate-pulse">
+                <div class="p-5">
+                    <div class="h-4 bg-gray-200 rounded w-1/2 mb-2"></div>
+                    <div class="h-8 bg-gray-200 rounded w-1/3"></div>
+                </div>
+            </div>
+            <div class="bg-white overflow-hidden shadow rounded-lg animate-pulse">
+                <div class="p-5">
+                    <div class="h-4 bg-gray-200 rounded w-1/2 mb-2"></div>
+                    <div class="h-8 bg-gray-200 rounded w-1/3"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Provider Switch and Action Bar -->
+    <div class="bg-white shadow rounded-lg p-4">
+        <div class="flex items-center justify-between flex-wrap gap-4">
+            <!-- Provider Switch -->
+            <div class="flex space-x-2">
+                <button @click="provider = 'zai'"
+                        :class="provider === 'zai' ? 'bg-indigo-600 text-white' : 'bg-gray-200 text-gray-700'"
+                        class="px-4 py-2 rounded-md text-sm font-medium transition-colors">
+                    Z.AI
+                </button>
+                <button @click="provider = 'k2think'"
+                        :class="provider === 'k2think' ? 'bg-indigo-600 text-white' : 'bg-gray-200 text-gray-700'"
+                        class="px-4 py-2 rounded-md text-sm font-medium transition-colors">
+                    K2Think
+                </button>
+                <button @click="provider = 'longcat'"
+                        :class="provider === 'longcat' ? 'bg-indigo-600 text-white' : 'bg-gray-200 text-gray-700'"
+                        class="px-4 py-2 rounded-md text-sm font-medium transition-colors">
+                    LongCat
+                </button>
+            </div>
+
+            <!-- Refresh button -->
+            <button hx-get="/admin/api/tokens/list"
+                    :hx-vals="JSON.stringify({provider: provider})"
+                    hx-target="#token-list"
+                    class="flex items-center px-3 py-2 text-gray-600 hover:text-indigo-600 hover:bg-gray-50 rounded-md transition-colors"
+                    title="Refresh list">
+                <svg class="h-5 w-5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span class="text-sm font-medium">Refresh</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Token list -->
+    <div class="bg-white shadow rounded-lg">
+        <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+            <h3 class="text-lg font-medium text-gray-900 flex items-center">
+                <span x-text="provider.toUpperCase()"></span> Token List
+                <span class="ml-2 text-sm font-normal text-gray-500" id="token-count"></span>
+            </h3>
+            <div class="flex items-center space-x-2">
+                <button hx-post="/admin/api/tokens/sync-pool"
+                        :hx-vals="JSON.stringify({provider: provider})"
+                        hx-target="#notification"
+                        class="text-sm text-purple-600 hover:text-purple-700 flex items-center">
+                    <svg class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    Sync Token Pool
+                </button>
+                <button hx-post="/admin/api/tokens/health-check"
+                        :hx-vals="JSON.stringify({provider: provider})"
+                        hx-target="#notification"
+                        class="text-sm text-blue-600 hover:text-blue-700 flex items-center">
+                    <svg class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Health Check
+                </button>
+            </div>
+        </div>
+        <div id="token-list"
+             hx-get="/admin/api/tokens/list"
+             :hx-vals="JSON.stringify({provider: provider})"
+             hx-trigger="load, providerChange from:body"
+             hx-swap="innerHTML">
+            <!-- Token List Content -->
+            <div class="flex justify-center items-center py-12">
+                <svg class="animate-spin h-8 w-8 text-indigo-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Token Modal -->
+    <div x-show="showAddModal"
+         x-transition:enter="transition ease-out duration-300"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50"
+         @click.self="showAddModal = false"
+         style="display: none;">
+        <div class="relative top-20 mx-auto p-5 border w-full max-w-2xl shadow-lg rounded-md bg-white">
+            <div class="flex items-center justify-between pb-3 border-b">
+                <h3 class="text-lg font-medium">Add Token</h3>
+                <button @click="showAddModal = false" class="text-gray-400 hover:text-gray-600">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="mt-4 space-y-4">
+                <!-- Information notice -->
+                <div class="bg-blue-50 border-l-4 border-blue-400 p-4">
+                    <div class="flex">
+                        <div class="flex-shrink-0">
+                            <svg class="h-5 w-5 text-blue-400" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                            </svg>
+                        </div>
+                        <div class="ml-3">
+                            <p class="text-sm text-blue-700">
+                                <strong>Z.AI Token Validation:</strong> Token validity will be automatically verified when adding,
+                                <span class="font-semibold">anonymous user tokens (guest) will be rejected</span>.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Single Token -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Single Token</label>
+                    <input type="text"
+                           x-model="newToken"
+                           placeholder="Enter Token (JWT starting with eyJ)"
+                           class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+                </div>
+
+                <!-- Bulk Import -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Bulk Import (one per line)</label>
+                    <textarea x-model="bulkTokens"
+                              rows="6"
+                              placeholder="One token per line, supports comma separation&#10;eyJhbGc...&#10;eyJhbGc...&#10;or: token1, token2, token3"
+                              class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm font-mono text-xs"></textarea>
+                    <p class="mt-1 text-sm text-gray-500">Supported formats: one token per line, or comma separated</p>
+                </div>
+
+                <!-- Submit buttons -->
+                <div class="flex justify-end space-x-3 pt-4 border-t">
+                    <button @click="showAddModal = false"
+                            class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+                        Cancel
+                    </button>
+                    <button hx-post="/admin/api/tokens/add"
+                            :hx-vals="JSON.stringify({
+                                provider: provider,
+                                single_token: newToken,
+                                bulk_tokens: bulkTokens
+                            })"
+                            hx-target="#notification"
+                            @htmx:after-request="showAddModal = false; newToken = ''; bulkTokens = ''; htmx.trigger('#token-list', 'providerChange'); htmx.trigger('body', 'statsRefresh')"
+                            class="px-4 py-2 bg-indigo-600 text-white rounded-md text-sm font-medium hover:bg-indigo-700">
+                        Add
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Batch Validation Modal -->
+    <div x-show="showValidateModal"
+         x-transition:enter="transition ease-out duration-300"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50"
+         @click.self="showValidateModal = false"
+         style="display: none;">
+        <div class="relative top-20 mx-auto p-5 border w-full max-w-lg shadow-lg rounded-md bg-white">
+            <div class="flex items-center justify-between pb-3 border-b">
+                <h3 class="text-lg font-medium">Batch Validate Tokens</h3>
+                <button @click="showValidateModal = false" class="text-gray-400 hover:text-gray-600">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="mt-4 space-y-4">
+                <!-- Warning information -->
+                <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4">
+                    <div class="flex">
+                        <div class="flex-shrink-0">
+                            <svg class="h-5 w-5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+                            </svg>
+                        </div>
+                        <div class="ml-3">
+                            <p class="text-sm text-yellow-700">
+                                Will validate the validity of all <strong x-text="provider.toUpperCase()"></strong> tokens.
+                                <br>This operation may take a long time, please be patient.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Validation description -->
+                <div class="text-sm text-gray-600 space-y-2">
+                    <p><strong>Validation content:</strong></p>
+                    <ul class="list-disc list-inside space-y-1 ml-4">
+                        <li>Check if tokens are valid</li>
+                        <li>Identify token type (authenticated user / anonymous user)</li>
+                        <li>Update token type in database</li>
+                        <li>Anonymous user tokens will be marked as unhealthy</li>
+                    </ul>
+                </div>
+
+                <!-- Progress display -->
+                <div id="validate-progress" class="hidden">
+                    <div class="flex items-center justify-center py-4">
+                        <svg class="animate-spin h-8 w-8 text-indigo-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span class="ml-3 text-gray-700">Validating...</span>
+                    </div>
+                </div>
+
+                <!-- Submit buttons -->
+                <div class="flex justify-end space-x-3 pt-4 border-t">
+                    <button @click="showValidateModal = false"
+                            :disabled="isValidating"
+                            class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                        Cancel
+                    </button>
+                    <button hx-post="/admin/api/tokens/validate"
+                            :hx-vals="JSON.stringify({provider: provider})"
+                            hx-target="#notification"
+                            @htmx:before-request="isValidating = true; document.getElementById('validate-progress').classList.remove('hidden')"
+                            @htmx:after-request="isValidating = false; showValidateModal = false; document.getElementById('validate-progress').classList.add('hidden'); htmx.trigger('#token-list', 'providerChange'); htmx.trigger('body', 'statsRefresh')"
+                            :disabled="isValidating"
+                            class="px-4 py-2 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed">
+                        Start Validation
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Global notification function
+function showNotification(message, type = 'success') {
+    const notification = document.createElement('div');
+    const bgColor = type === 'success' ? 'bg-green-500' : type === 'error' ? 'bg-red-500' : 'bg-blue-500';
+    notification.className = `fixed top-4 right-4 ${bgColor} text-white px-6 py-3 rounded-lg shadow-lg z-50 transition-all transform`;
+    notification.style.animation = 'slideInRight 0.3s ease-out';
+    notification.innerHTML = `
+        <div class="flex items-center space-x-2">
+            <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+            </svg>
+            <span class="font-medium">${message}</span>
+        </div>
+    `;
+
+    document.body.appendChild(notification);
+
+    // Auto-hide after 3 seconds
+    setTimeout(() => {
+        notification.style.opacity = '0';
+        notification.style.transform = 'translateX(100%)';
+        setTimeout(() => notification.remove(), 300);
+    }, 3000);
+}
+
+// Add animation styles
+if (!document.getElementById('notification-styles')) {
+    const style = document.createElement('style');
+    style.id = 'notification-styles';
+    style.textContent = `
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+    `;
+    document.head.appendChild(style);
+}
+
+// Listen for validation button completion events
+document.body.addEventListener('htmx:afterSwap', function(evt) {
+    // 检查是否是验证按钮触发的事件
+    if (evt.detail.target && evt.detail.target.id && evt.detail.target.id.startsWith('token-row-')) {
+        // 从目标元素提取 token ID
+        const tokenId = evt.detail.target.id.replace('token-row-', '');
+
+        // 检查是否是验证操作（通过查看触发元素）
+        const triggerElt = evt.detail.requestConfig?.elt;
+        if (triggerElt && triggerElt.classList.contains('validate-token-btn')) {
+            showNotification(`✓ Token ID ${tokenId} validation complete`, 'success');
+
+            // Also refresh statistics data
+            htmx.trigger('body', 'statsRefresh');
+        }
+    }
+});
+</script>
+{% endblock %}
