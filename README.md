@@ -279,13 +279,7 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 - **Z.AI Platform**: For providing the AI services
 - **FastAPI**: For the excellent web framework
 - **HTMX**: For seamless frontend interactions
-
-## 📞 Support
-
-- **Issues**: Report bugs and feature requests via GitHub Issues
-- **Documentation**: Check the wiki for detailed guides
-- **Community**: Join discussions in GitHub Discussions
-
+- 
 ---
 
 **Note**: This is an English translation and enhancement of the original Chinese project. All core functionality remains the same with added monitoring and dashboard capabilities.
